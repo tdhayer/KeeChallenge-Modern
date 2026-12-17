@@ -40,6 +40,7 @@ namespace KeeChallenge
         private bool cancelRequested;
         private bool formClosed;
         private bool deferProviderDispose;
+        private string failureReason;
 
         private BackgroundWorker keyWorker;
 
@@ -66,7 +67,7 @@ namespace KeeChallenge
             InitializeComponent();
             m_parent = parent;
             success = false;
-            Response = new byte[YubiWrapper.yubiRespLen];
+            Response = new byte[ChallengeResponseDefaults.ResponseLengthBytes];
             Challenge = null;
             yubiSlot = parent.YubikeySlot;
             RecoveryMode = false;
@@ -78,7 +79,7 @@ namespace KeeChallenge
             InitializeComponent();
             m_parent = parent;
             success = false;
-            Response = new byte[YubiWrapper.yubiRespLen];
+            Response = new byte[ChallengeResponseDefaults.ResponseLengthBytes];
             Challenge = challenge;
             yubiSlot = parent.YubikeySlot;
 
@@ -94,10 +95,13 @@ namespace KeeChallenge
             {
                 success = yubi.ChallengeResponse(yubiSlot, Challenge, out m_response,
                     () => cancelRequested || formClosed || IsDisposed);
+                // Read now: the provider may be disposed before the completion handler runs.
+                if (!success) failureReason = yubi.LastError;
             }
             catch (Exception ex)
             {
                 success = false;
+                failureReason = null;
                 Diagnostics.TraceException("Yubi challenge-response worker failed.", ex);
             }
         }
@@ -116,7 +120,7 @@ namespace KeeChallenge
             if (e.Error != null)
             {
                 Diagnostics.TraceException("Yubi challenge-response completion error.", e.Error);
-                MessageService.ShowWarning("Error getting response from YubiKey.");
+                MessageService.ShowWarning(ResponseErrorMessage(null));
                 DialogResult = DialogResult.No;
                 return;
             }
@@ -125,9 +129,16 @@ namespace KeeChallenge
                 DialogResult = DialogResult.OK;  //setting this calls Close() IF the form is shown using ShowDialog()
             else
             {
-                MessageService.ShowWarning("Error getting response from YubiKey.");
+                MessageService.ShowWarning(ResponseErrorMessage(failureReason));
                 DialogResult = DialogResult.No;
             }
+        }
+
+        internal const string ResponseErrorText = "Error getting response from YubiKey.";
+
+        private static string ResponseErrorMessage(string reason)
+        {
+            return string.IsNullOrEmpty(reason) ? ResponseErrorText : ResponseErrorText + MessageService.NewParagraph + reason;
         }
 
         private void Countdown(object sender, EventArgs eventArgs)
@@ -159,12 +170,25 @@ namespace KeeChallenge
             progressBar.Minimum = 0;
             progressBar.Value = 15;
 
-            yubi = new YubiWrapper();
+            try
+            {
+                yubi = m_parent.CreateProvider();
+            }
+            catch (Exception ex)
+            {
+                // Fail closed: no provider means no response, never a partial one.
+                Diagnostics.TraceException("Challenge-response provider creation failed.", ex);
+                MessageService.ShowWarning("Error connecting to YubiKey. Verify the device is present and KeeChallenge is installed correctly.");
+                yubi = null;
+                DialogResult = DialogResult.Abort;
+                return;
+            }
+
             try
             {
                 while (!yubi.Init())
                 {
-                    YubiPrompt prompt = new YubiPrompt();
+                    YubiPrompt prompt = new YubiPrompt(yubi.LastError);
                     DialogResult res =  prompt.ShowDialog();
                     if (res != DialogResult.Retry)
                     {

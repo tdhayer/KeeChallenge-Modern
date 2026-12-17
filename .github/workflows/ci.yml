@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30   # dialog tests use real modal forms; never let a stuck one burn hours
 
     steps:
       - name: Checkout
@@ -42,3 +43,7 @@ jobs:
       - name: Run regression matrix
         shell: powershell
         run: .\scripts\test.ps1
+
+      - name: Test release tag rules
+        shell: pwsh
+        run: .\scripts\test-verify-release.ps1

@@ -21,6 +21,25 @@ using System;
 namespace KeeChallenge
 {
     /// <summary>
+    /// YubiKey OTP application slot. Values are zero-based; the settings menu and the
+    /// stored user setting are one-based for readability.
+    /// </summary>
+    public enum YubiSlot
+    {
+        SLOT1 = 0,
+        SLOT2 = 1
+    };
+
+    /// <summary>
+    /// Provider-neutral constants shared by every challenge-response implementation.
+    /// </summary>
+    internal static class ChallengeResponseDefaults
+    {
+        /// <summary>HMAC-SHA1 response length in bytes.</summary>
+        internal const int ResponseLengthBytes = 20;
+    }
+
+    /// <summary>
     /// Abstracts a hardware or software challenge-response device.
     /// Implementations must be safe to call Close/Dispose multiple times.
     /// </summary>
@@ -50,5 +69,11 @@ namespace KeeChallenge
 
         /// <summary>Release the device handle.</summary>
         void Close();
+
+        /// <summary>
+        /// User-facing reason for the most recent Init or ChallengeResponse failure, or null.
+        /// Must never contain challenges, responses, secrets, or device paths.
+        /// </summary>
+        string LastError { get; }
     }
 }

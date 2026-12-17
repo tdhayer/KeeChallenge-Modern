@@ -2,11 +2,13 @@
 
 ## Supported Versions
 
-Only the latest release of KeeChallenge-Modern is actively maintained. Older versions do not receive security fixes.
+Security fixes are made for the versions marked below. After the general release of 3.0, the 2.x series receives security fixes only, for six months.
 
 | Version | Supported |
 |---------|-----------|
-| 2.x     | ✅ Yes    |
+| 3.0 beta | ✅ Yes, in the next beta or the final release |
+| 2.0.9   | ✅ Yes    |
+| Older 2.x | ❌ No, update to 2.0.9 |
 | 1.x     | ❌ No     |
 
 ## Reporting a Vulnerability
@@ -36,6 +38,9 @@ KeeChallenge-Modern is a KeePass plugin that bridges KeePass to HMAC-SHA1 YubiKe
 
 - The plugin stores an **encrypted** copy of the challenge-response secret in an XML sidecar alongside the KeePass database (AES-256-CBC, key derived from the YubiKey response). The secret is never written to disk in plaintext.
 - Responses from the YubiKey are compared using a **constant-time** equality check (`FixedTimeEquals`) to resist timing attacks.
+- From 3.0, the plugin ships no native libraries. It reaches the YubiKey through Windows' own `hid.dll`, and Windows components are loaded from the system folder only.
+- The YubiKey provider **fails closed**: no key, more than one key, a rejected challenge, a corrupted response or any communication error means no unlock.
+- Anyone who has the YubiKey and a copy of the database and `.xml` file can unlock a database that has no other key. Use a strong master password as well, and require touch on the slot.
 - The plugin does not phone home except for version-update checks against `https://raw.githubusercontent.com/tdhayer/KeeChallenge-Modern/master/VERSION`. The feed is signature-validated by KeePass using a pinned RSA public key configured by the plugin; tampered/unsigned metadata is rejected.
 
 ## Automated Security Checks

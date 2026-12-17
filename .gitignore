@@ -70,10 +70,14 @@ $RECYCLE.BIN/
 *.dll
 *.plgx
 *.lscache
-# Ignore .secret-stack folder
+# KeePass reference assembly needed to build
+!KeeChallenge/lib/KeePass.exe
+
+# Local secrets: never commit
 .secret-stack
+
+# Local planning notes
 MODERNIZATION_PLAN.md
-ROADMAP.md
 future-roadmap.md
 security-hardening-roadmap.md
 

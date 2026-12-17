@@ -11,6 +11,7 @@ permissions:
 jobs:
   build-and-release:
     runs-on: windows-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -31,14 +32,8 @@ jobs:
       - name: Verify release metadata
         shell: pwsh
         run: |
-          $dll = "KeeChallenge\src\bin\Release\net48\KeeChallenge.dll"
-          $version = [System.Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $dll).Path).Version.ToString(3)
-          if ($env:GITHUB_REF_NAME -cne "v$version") {
-            throw "Release tag does not match assembly version $version."
-          }
-          if (-not (Test-Path "docs\releases\v$version.md")) {
-            throw "Release notes missing for $version."
-          }
+          $release = .\scripts\verify-release.ps1 -Tag $env:GITHUB_REF_NAME -PluginPath "KeeChallenge\src\bin\Release\net48\KeeChallenge.dll"
+          echo "PRERELEASE=$($release.Prerelease.ToString().ToLower())" >> $env:GITHUB_ENV
 
       - name: Package artifacts
         shell: pwsh
@@ -47,14 +42,33 @@ jobs:
           $zipName = "KeeChallenge-Modern-${version}.zip"
           Compress-Archive -Path @(
             "KeeChallenge/src/bin/Release/net48/KeeChallenge.dll",
-            "KeeChallenge/lib/32bit",
-            "KeeChallenge/lib/64bit",
             "docs/releases/${version}.md",
             "LICENSE",
             "THIRD_PARTY_NOTICES.md",
             "THIRD_PARTY_LICENSES.md"
           ) -DestinationPath $zipName
           echo "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+
+      - name: Verify release contents (allow-list)
+        shell: pwsh
+        run: |
+          # The plugin is a single managed DLL. Anything else, and in particular any
+          # native library from the retired ykpers stack, must never be shipped.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $allowed = @(
+            "KeeChallenge.dll",
+            "${{ github.ref_name }}.md",
+            "LICENSE",
+            "THIRD_PARTY_NOTICES.md",
+            "THIRD_PARTY_LICENSES.md"
+          )
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:ZIP_NAME))
+          try { $entries = @($zip.Entries | ForEach-Object { $_.FullName }) } finally { $zip.Dispose() }
+          $unexpected = @($entries | Where-Object { $allowed -notcontains $_ })
+          $missing = @($allowed | Where-Object { $entries -notcontains $_ })
+          if ($unexpected.Count -gt 0) { throw "Unexpected files in release: $($unexpected -join ', ')" }
+          if ($missing.Count -gt 0) { throw "Missing files in release: $($missing -join ', ')" }
+          Write-Host "Release contents verified: $($entries -join ', ')"
 
       - name: Generate SHA-256 checksum
         shell: pwsh
@@ -73,6 +87,7 @@ jobs:
           generate_release_notes: false
           body_path: docs/releases/${{ github.ref_name }}.md
           draft: true
+          prerelease: ${{ env.PRERELEASE }}
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

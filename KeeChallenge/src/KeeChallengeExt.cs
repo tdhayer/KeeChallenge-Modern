@@ -17,6 +17,9 @@
 */
 
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 using KeePass.Plugins;
@@ -51,6 +54,41 @@ namespace KeeChallenge
 
             if (host == null) return false;
 
+            // Refuse before touching the host: nothing is registered on an unsupported KeePass.
+            Version hostVersion = HostVersionSource();
+            if (!IsSupportedHost(hostVersion))
+            {
+                MessageService.ShowWarning(
+                    "KeeChallenge requires KeePass " + MinimumHostVersion + " or later and has not been loaded." +
+                    (hostVersion == null ? string.Empty : " This is KeePass " + hostVersion + "."),
+                    "Update KeePass, or reinstall KeeChallenge 2.0.9. Your databases have not been changed.");
+                return false;
+            }
+
+            return Register(host);
+        }
+
+        internal static readonly Version MinimumHostVersion = new Version(2, 61);
+
+        /// <summary>Version of the running KeePass. Replaceable only so tests can simulate other hosts.</summary>
+        internal static Func<Version> HostVersionSource = GetHostVersion;
+
+        // The assembly version, not PwDefs.FileVersion64: that field's kind is not stable across releases.
+        internal static Version GetHostVersion()
+        {
+            return typeof(Plugin).Assembly.GetName().Version;
+        }
+
+        internal static bool IsSupportedHost(Version version)
+        {
+            return version != null && version >= MinimumHostVersion;
+        }
+
+        // Separate and never inlined, so an older KeePass that lacks an API used here still gets
+        // the version message above instead of a load failure.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private bool Register(IPluginHost host)
+        {
             m_host = host;
 
             int slot = Properties.Settings.Default.YubikeySlot - 1;  //Important: for readability, the slot settings are not zero based. We must account for this during read/save
@@ -86,6 +124,23 @@ namespace KeeChallenge
             m_prov.YubikeySlot = yubiSlot;
             m_host.KeyProviderPool.Add(m_prov);
 
+            // Informational only: earlier releases shipped native DLL folders beside the plugin.
+            // Nothing loads them any more; tell the user they can be deleted.
+            try
+            {
+                IList<string> legacy = FindLegacyNativeFolders(Path.GetDirectoryName(typeof(KeeChallengeExt).Assembly.Location));
+                if (legacy.Count > 0)
+                {
+                    MessageService.ShowInfo(
+                        "KeeChallenge no longer uses the native DLL folders that earlier versions installed beside it. " +
+                        "You can delete them:" + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, legacy));
+                }
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.TraceException("Legacy native folder check failed.", ex);
+            }
+
             // Configure signed update-feed verification AFTER the key provider is registered.
             // Any failure here (including missing KeePass APIs on older hosts) must never prevent
             // the key provider from registering, otherwise unlock dialogs treat the provider
@@ -109,6 +164,19 @@ namespace KeeChallenge
             }
 
             return true;
+        }
+
+        /// <summary>Returns the 32bit/64bit folders beside the plugin that still hold the retired ykpers library.</summary>
+        internal static IList<string> FindLegacyNativeFolders(string pluginDirectory)
+        {
+            List<string> found = new List<string>();
+            if (string.IsNullOrEmpty(pluginDirectory)) return found;
+            foreach (string name in new[] { "32bit", "64bit" })
+            {
+                string folder = Path.Combine(pluginDirectory, name);
+                if (File.Exists(Path.Combine(folder, "libykpers-1-1.dll"))) found.Add(folder);
+            }
+            return found;
         }
 
         public override void Terminate()

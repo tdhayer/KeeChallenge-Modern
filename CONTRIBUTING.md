@@ -19,7 +19,7 @@ Thanks for your interest in contributing! This guide covers everything you need 
 **Prerequisites:**
 - Windows (KeePass is Windows-only; the plugin targets `net48`)
 - [.NET SDK 8+](https://dotnet.microsoft.com/en-us/download) (used to drive the `net48` build)
-- [KeePass 2.x](https://keepass.info/download.html) installed
+- [KeePass 2.61 or later](https://keepass.info/download.html) installed
 - A YubiKey (series 4 or 5) for functional testing — optional for pure-logic work
 
 **Fork and clone:**
@@ -38,15 +38,15 @@ dotnet build KeeChallenge/src/KeeChallenge.csproj -c Release
 
 The output DLL lands at `KeeChallenge/src/bin/Release/net48/KeeChallenge.dll`.
 
-The `KeePass.exe` reference is committed at `KeeChallenge/lib/KeePass.exe`. If your copy of KeePass differs in version, replace it and commit with `git add -f`.
-If you update any bundled third-party binaries, also update `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.md` in the same change.
+The `KeePass.exe` reference is committed at `KeeChallenge/lib/KeePass.exe`. If your copy of KeePass differs in version, replace it and commit it.
+The plugin ships no third-party binaries; do not add native libraries. If third-party code or protocol references change, update `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.md` in the same change.
 
 ---
 
 ## Running Locally
 
 1. Build the plugin (see above).
-2. Copy `KeeChallenge.dll` and the appropriate native DLLs (`KeeChallenge/lib/32bit/` or `64bit/`) to your KeePass `Plugins` folder.
+2. Copy `KeeChallenge.dll` to your KeePass `Plugins` folder. No other files are needed; the plugin uses Windows' built-in HID support.
 3. Restart KeePass — the plugin loads automatically.
 
 ---
@@ -63,7 +63,7 @@ If you update any bundled third-party binaries, also update `THIRD_PARTY_NOTICES
 ## Submitting Changes
 
 1. Create a feature branch: `git checkout -b fix/my-issue`
-2. Make your changes and confirm the build is clean: `dotnet build ... -c Release /nologo /clp:ErrorsOnly`
+2. Make your changes and run the tests: `powershell -NoProfile -File .\scripts\test.ps1`
 3. Push and open a Pull Request against `master`
 4. CI will run automatically and must pass before merge
 
