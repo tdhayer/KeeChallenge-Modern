@@ -20,6 +20,13 @@ using System.Runtime.InteropServices;
 // COM, set the ComVisible attribute to true on that type.
 [assembly: ComVisible(false)]
 
+// Resolve every P/Invoke (hid.dll, setupapi.dll, kernel32.dll) from System32 only, so a DLL
+// planted beside KeePass.exe or in the working directory is never loaded.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
+// Lets the regression suite drive the HID protocol with a simulated YubiKey.
+[assembly: InternalsVisibleTo("KeeChallenge.RegressionTests")]
+
 // The following GUID is for the ID of the typelib if this project is exposed to COM
 [assembly: Guid("9916947a-d337-4720-b964-a33c8d53550b")]
 

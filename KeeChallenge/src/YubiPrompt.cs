@@ -24,13 +24,39 @@ namespace KeeChallenge
 {
     public partial class YubiPrompt : Form
     {
-        public YubiPrompt()
+        public YubiPrompt() : this(null) { }
+
+        /// <param name="reason">Non-sensitive reason the device could not be used, shown under the heading.</param>
+        public YubiPrompt(string reason)
         {
             InitializeComponent();
 
             Icon = Icon.FromHandle(Properties.Resources.yubikey.GetHicon());
 
             RecoveryMode = false;
+            Reason = reason;
+
+            if (!string.IsNullOrEmpty(reason))
+            {
+                // Grow the dialog to fit a wrapped reason; move the buttons down by the same amount.
+                int before = promptLabel.PreferredHeight;
+                promptLabel.Left = 12;
+                promptLabel.MaximumSize = new Size(ClientSize.Width - 24, 0);
+                promptLabel.Text = "Unable to connect to YubiKey." + Environment.NewLine + reason;
+                int delta = promptLabel.GetPreferredSize(new Size(ClientSize.Width - 24, 0)).Height - before + 6;
+                if (delta > 0)
+                {
+                    foreach (Control c in new Control[] { OKButton, CancelButton1, RecoveryButton }) c.Top += delta;
+                    ClientSize = new Size(ClientSize.Width, ClientSize.Height + delta);
+                }
+            }
+        }
+
+        /// <summary>The reason shown to the user, or null.</summary>
+        public string Reason
+        {
+            get;
+            private set;
         }
 
         public bool RecoveryMode

@@ -12,6 +12,11 @@ Download published builds from [Releases](https://github.com/tdhayer/KeeChalleng
 - This fork focuses on continuing maintenance, modernization, and release publishing when upstream releases are unavailable.
 
 ## Changes
+Unreleased (3.0 candidate, in local testing)
+* Replaced the end-of-life Yubico native libraries with a direct Windows HID implementation. The plugin is now a single DLL; the `32bit\` and `64bit\` folders are no longer used.
+* Every challenge needs a fresh touch, cancel is faster, and failures explain why (for example two keys connected, or a slot not configured).
+* Native calls resolve from System32 only. Database and `.xml` formats are unchanged.
+
 v2.0.9
 * Signed update-feed verification using a pinned public key.
 * Stricter secret input validation, clearer error messages, and improved clearing of temporary sensitive buffers.
@@ -90,7 +95,7 @@ v1.0.1
 ---
 
 ## Supported Platforms
-Windows only (this pass). The native Yubico libraries (`libykpers-1-1.dll` and friends) are Windows DLLs; the plugin selects the correct 32-bit or 64-bit version automatically at runtime.
+Windows only, 32-bit and 64-bit KeePass processes. The plugin uses Windows' built-in HID support and needs no native libraries. YubiKey 5 Series over USB is tested; older models with HMAC-SHA1 challenge-response are expected to work but are untested.
 
 Linux/macOS support existed in earlier releases via Mono and a `KeeChallenge.dll.config` dllmap. That path has not been maintained in v2.0 and is not tested.
 `OSXGuide.md` is retained only as historical reference and is legacy/unsupported for current releases.
@@ -100,7 +105,8 @@ Linux/macOS support existed in earlier releases via Mono and a `KeeChallenge.dll
 ## Dependencies
 
 - **KeePass 2.x** - available as an installer or portable ZIP from https://keepass.info/download.html. Automated regression reference: 2.61. Maintainer-reported portable hardware testing: 2.62 on x86 and x64 hosts.
-- **Yubico native libraries** - the prebuilt `32bit/` and `64bit/` DLL bundles from https://opensource.yubico.com/yubikey-personalization/releases.html. The plugin ships with or alongside these folders.
+- **No native libraries.** KeeChallenge talks to the YubiKey through Windows' own `hid.dll`. Releases up to 2.0.9 needed the end-of-life Yubico `32bit/` and `64bit/` DLL folders; current builds do not use them.
+- **YubiKey OTP interface enabled.** Challenge-response uses the key's OTP USB interface (enabled by default on YubiKey 5).
 - **.NET Framework 4.8** - included in Windows 10 1903+ and Windows 11. Available from https://dotnet.microsoft.com/download/dotnet-framework/net48 for older systems.
 
 For bundled third-party component provenance and notice guidance, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
@@ -150,46 +156,37 @@ Keep the private key outside the repository.
 
 KeeChallenge-Modern works with both the **installed** and **portable** versions of KeePass.
 
+Installing is a single file: `KeeChallenge.dll`.
+
 ### Option A - Installed KeePass (system-wide)
 
-1. Locate your KeePass install directory (typically `C:\Program Files\KeePass Password Safe 2\`).
-2. Copy `KeeChallenge.dll` into the `Plugins\` subfolder inside that directory. Create `Plugins\` if it doesn't exist.
-3. Copy the `32bit\` and `64bit\` Yubico library folders into the same `Plugins\` subfolder.
+1. Close KeePass completely, including from the system tray.
+2. Locate your KeePass install directory (typically `C:\Program Files\KeePass Password Safe 2\`).
+3. Copy `KeeChallenge.dll` into its `Plugins\` subfolder (create it if needed; administrator rights are required here).
 
 ```
 KeePass Password Safe 2\
   KeePass.exe
   Plugins\
     KeeChallenge.dll
-    32bit\
-      libykpers-1-1.dll
-      libyubikey-0.dll
-      ...
-    64bit\
-      libykpers-1-1.dll
-      libyubikey-0.dll
-      ...
 ```
 
 ### Option B - Portable KeePass (recommended for testing or no admin rights)
 
 1. Download the **KeePass Portable ZIP** from https://keepass.info/download.html and extract it to any folder (e.g. `C:\Tools\KeePass\`).
 2. Copy `KeeChallenge.dll` into the `Plugins\` subfolder of that extracted folder. Create `Plugins\` if it doesn't exist.
-3. Copy the `32bit\` and `64bit\` Yubico library folders into the same `Plugins\` subfolder.
-4. Launch `KeePass.exe` directly from the extracted folder. No installation or admin rights required.
+3. Launch `KeePass.exe` directly from the extracted folder. No installation or admin rights required.
 
 ```
 KeePass\           <- extracted portable ZIP, run from here
   KeePass.exe
   Plugins\
     KeeChallenge.dll
-    32bit\
-      libykpers-1-1.dll
-      ...
-    64bit\
-      libykpers-1-1.dll
-      ...
 ```
+
+### Upgrading from 2.0.9 or earlier
+
+Close KeePass, replace `KeeChallenge.dll`, and delete the old `32bit\` and `64bit\` folders beside it; KeeChallenge shows a reminder at startup while they remain. Keep only one copy of `KeeChallenge.dll` under `Plugins\`. Your databases and `.xml` files are unchanged and open with either version.
 
 > **Note:** KeePass stores your database's `.xml` metadata file (challenge, IV, encrypted secret) in the same directory as your `.kdbx` file. Make sure that location is writable.
 
@@ -201,7 +198,7 @@ KeeChallenge-Modern uses the **HMAC-SHA1 challenge-response** functionality buil
 
 ### First-time setup
 
-1. Configure your YubiKey slot 2 for HMAC-SHA1 challenge-response using the [YubiKey Personalization Tool](https://www.yubico.com/support/download/yubikey-personalization-tools/).
+1. Configure your YubiKey slot 2 for HMAC-SHA1 challenge-response with Yubico's [YubiKey Manager](https://www.yubico.com/support/download/yubikey-manager/) (`ykman otp chalresp`). The older YubiKey Personalization Tool is end-of-life. Configuring a slot overwrites whatever it held.
    - Fixed 64-byte challenge is the default and recommended setting.
   - Variable-length (LT64) is supported - enable it in KeeChallenge Settings if you configure it on the key.
    - Requiring a button press is strongly recommended.
@@ -232,8 +229,9 @@ If the `.xml` file is lost or corrupted, or if you lose your YubiKey, use **Reco
 **"The following plugin is incompatible with the current KeePass version..."**
 This occurs after a KeePass update when `KeePass.exe.config` is stale. The most reliable fix is a full KeePass uninstall/reinstall. Alternatively, download the KeePass portable ZIP and copy `KeePass.exe.config` from it into your install directory.
 
-**YubiKey not detected / "Error connecting to yubikey"**
-- Ensure the `32bit\` and `64bit\` Yubico library folders are present in the `Plugins\` directory alongside `KeeChallenge.dll`.
+**YubiKey not detected / "Unable to connect to YubiKey"**
+- The dialog states the reason. Connect only one YubiKey at a time.
+- Check that the key's OTP interface is enabled (`ykman config usb --list`).
 - Try removing and reinserting the YubiKey.
 - The 15-second countdown starts once the YubiKey is detected; if no key is found within that window, use Recovery Mode or retry.
 

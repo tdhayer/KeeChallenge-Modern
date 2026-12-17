@@ -18,27 +18,19 @@ Licensing and notices:
 - KeePass is distributed by its upstream author under its own license terms.
 - Attribution details and license references for the bundled copy are recorded in `THIRD_PARTY_LICENSES.md`.
 
-### 2) Yubico Native Challenge-Response Libraries
+### 2) Yubico OTP HID protocol reference (no bundled code or binaries)
 
-- Component family: yubikey-personalization native libraries and dependencies
-- Upstream project: https://github.com/Yubico/yubikey-personalization
-- Upstream release page: https://opensource.yubico.com/yubikey-personalization/releases.html
-- Bundled paths in this repository:
-  - KeeChallenge/lib/32bit/libykpers-1-1.dll
-  - KeeChallenge/lib/32bit/libyubikey-0.dll
-  - KeeChallenge/lib/32bit/libjson-0.dll
-  - KeeChallenge/lib/32bit/libjson-c-2.dll
-  - KeeChallenge/lib/64bit/libykpers-1-1.dll
-  - KeeChallenge/lib/64bit/libyubikey-0.dll
-  - KeeChallenge/lib/64bit/libjson-0.dll
-  - KeeChallenge/lib/64bit/libjson-c-2.dll
-- Purpose in this repository: runtime native dependencies required for YubiKey HMAC-SHA1 challenge-response communication
+- Component: yubikey-manager (Yubico AB), used as the protocol reference only
+- Upstream project: https://github.com/Yubico/yubikey-manager
+- Reference files: `yubikit/core/otp.py` (published API documentation copy, BSD-2-Clause header, Copyright (c) 2020 Yubico AB) and `crates/yubikit/src/platform/hidapi.rs` (Apache-2.0, Copyright 2026 Yubico AB); repository license Apache-2.0
+- Used by: `KeeChallenge/src/OtpHidProtocol.cs` and `KeeChallenge/src/HidOtpProvider.cs`, which implement the YubiKey OTP HID challenge-response transport following those sources
+- Purpose: YubiKey HMAC-SHA1 challenge-response through Windows' own `hid.dll`, without bundled native libraries
 
-Licensing and notices:
-- These binaries are distributed under their respective upstream licenses.
-- License obligations and copyright attributions are governed by the upstream release package and source repositories.
-- Attribution details and license references for bundled Yubico binaries are recorded in `THIRD_PARTY_LICENSES.md`.
-- When updating these binaries, maintainers must review and carry forward all required third-party notices.
+No Yubico source files or binaries are redistributed. Attribution is given because the protocol constants and framing follow the reference implementation.
+
+### Retired: Yubico native challenge-response libraries
+
+Releases up to 2.0.9 bundled the end-of-life yubikey-personalization libraries (`libykpers-1-1.dll`, `libyubikey-0.dll`, `libjson-0.dll`, `libjson-c-2.dll`) in `32bit/` and `64bit/` folders. They are no longer part of this repository or its releases. Their notices remain available in the 2.0.9 release artifacts.
 
 ## Maintainer Update Checklist
 

@@ -11,6 +11,7 @@ permissions:
 jobs:
   build-and-release:
     runs-on: windows-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -47,14 +48,33 @@ jobs:
           $zipName = "KeeChallenge-Modern-${version}.zip"
           Compress-Archive -Path @(
             "KeeChallenge/src/bin/Release/net48/KeeChallenge.dll",
-            "KeeChallenge/lib/32bit",
-            "KeeChallenge/lib/64bit",
             "docs/releases/${version}.md",
             "LICENSE",
             "THIRD_PARTY_NOTICES.md",
             "THIRD_PARTY_LICENSES.md"
           ) -DestinationPath $zipName
           echo "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+
+      - name: Verify release contents (allow-list)
+        shell: pwsh
+        run: |
+          # The plugin is a single managed DLL. Anything else, and in particular any
+          # native library from the retired ykpers stack, must never be shipped.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $allowed = @(
+            "KeeChallenge.dll",
+            "${{ github.ref_name }}.md",
+            "LICENSE",
+            "THIRD_PARTY_NOTICES.md",
+            "THIRD_PARTY_LICENSES.md"
+          )
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:ZIP_NAME))
+          try { $entries = @($zip.Entries | ForEach-Object { $_.FullName }) } finally { $zip.Dispose() }
+          $unexpected = @($entries | Where-Object { $allowed -notcontains $_ })
+          $missing = @($allowed | Where-Object { $entries -notcontains $_ })
+          if ($unexpected.Count -gt 0) { throw "Unexpected files in release: $($unexpected -join ', ')" }
+          if ($missing.Count -gt 0) { throw "Missing files in release: $($missing -join ', ')" }
+          Write-Host "Release contents verified: $($entries -join ', ')"
 
       - name: Generate SHA-256 checksum
         shell: pwsh

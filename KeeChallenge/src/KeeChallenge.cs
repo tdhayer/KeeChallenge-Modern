@@ -21,7 +21,6 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Diagnostics;
 using System.Xml;
-using System.Text.RegularExpressions;
 using System.Linq;
 
 using KeePassLib.Keys;
@@ -63,6 +62,56 @@ namespace KeeChallenge
             YubikeySlot = YubiSlot.SLOT2;
         }
 
+        private const string DatabaseExtension = ".kdbx";
+        private const string MetadataExtension = ".xml";
+
+        private Func<IChallengeResponseProvider> m_providerFactory = DefaultProviderFactory;
+
+        private static IChallengeResponseProvider DefaultProviderFactory()
+        {
+            return new HidOtpProvider();
+        }
+
+        /// <summary>
+        /// Creates the device provider used by the key-entry dialog. Internal so that only
+        /// this assembly can replace it; the regression suite sets it by reflection to
+        /// drive the dialogs with a software provider.
+        /// </summary>
+        internal Func<IChallengeResponseProvider> ProviderFactory
+        {
+            get { return m_providerFactory; }
+            set
+            {
+                if (value == null) throw new ArgumentNullException("value");
+                m_providerFactory = value;
+            }
+        }
+
+        internal IChallengeResponseProvider CreateProvider()
+        {
+            IChallengeResponseProvider provider = m_providerFactory();
+            if (provider == null)
+                throw new InvalidOperationException("Challenge-response provider factory returned no provider.");
+            return provider;
+        }
+
+        /// <summary>
+        /// Maps a database path to its sidecar path. The extension match is
+        /// case-insensitive; any other extension is rejected.
+        /// </summary>
+        internal static bool TryGetMetadataPath(string databasePath, out string metadataPath)
+        {
+            metadataPath = null;
+            if (string.IsNullOrEmpty(databasePath) ||
+                !databasePath.EndsWith(DatabaseExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            metadataPath = databasePath.Substring(0, databasePath.Length - DatabaseExtension.Length) + MetadataExtension;
+            return true;
+        }
+
         private IOConnectionInfo mInfo;
 
         public override string Name
@@ -87,16 +136,13 @@ namespace KeeChallenge
             }
 
             mInfo = ctx.DatabaseIOInfo.CloneDeep();
-            string db = mInfo.Path;
-            Regex rgx = new Regex(@"\.kdbx$");
-            mInfo.Path = rgx.Replace(db, ".xml");
-
-            if (Object.ReferenceEquals(db,mInfo.Path)) //no terminating .kdbx found-> maybe using keepass 1? should never happen...
+            string metadataPath;
+            if (!TryGetMetadataPath(mInfo.Path, out metadataPath))
             {
                 MessageService.ShowWarning("Invalid database. KeeChallenge only works with .kdbx files.");
                 return null;
             }
-
+            mInfo.Path = metadataPath;
 
             try
             {
@@ -474,7 +520,7 @@ namespace KeeChallenge
                     return result;
                 }
                     //show the dialog box prompting user to press yubikey button
-                resp = new byte[YubiWrapper.yubiRespLen];
+                resp = new byte[ChallengeResponseDefaults.ResponseLengthBytes];
                 KeyEntry entryForm = new KeyEntry(this, challenge);
 
                 if (entryForm.ShowDialog() != System.Windows.Forms.DialogResult.OK)

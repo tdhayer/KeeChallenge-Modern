@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<data>
+	<version>2</version>
+	<aes>
+		<encrypted>4jQ1i/GN2sYClQORhueKq5Pw20uBjoxpG4Rm0Td131I=</encrypted>
+		<iv>BJpf+CEHItsoJERe6TOw2g==</iv>
+	</aes>
+	<challenge>/wjUGkeQrd5iCu02kkMZE6jgIY3iMcTIQOhKD9a3qzRXRgO/n3rXo9vFp4uxh0XdpJRiKCDJC7tVsr/vxzX3PQ==</challenge>
+	<verification>UkxUOdZmmTioPBmqwaArc+lnzENy1Zg+XGs13rqMW4k=</verification>
+	<lt64>False</lt64>
+</data>

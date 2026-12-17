@@ -39,14 +39,14 @@ dotnet build KeeChallenge/src/KeeChallenge.csproj -c Release
 The output DLL lands at `KeeChallenge/src/bin/Release/net48/KeeChallenge.dll`.
 
 The `KeePass.exe` reference is committed at `KeeChallenge/lib/KeePass.exe`. If your copy of KeePass differs in version, replace it and commit with `git add -f`.
-If you update any bundled third-party binaries, also update `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.md` in the same change.
+The plugin ships no third-party binaries; do not add native libraries. If third-party code or protocol references change, update `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.md` in the same change.
 
 ---
 
 ## Running Locally
 
 1. Build the plugin (see above).
-2. Copy `KeeChallenge.dll` and the appropriate native DLLs (`KeeChallenge/lib/32bit/` or `64bit/`) to your KeePass `Plugins` folder.
+2. Copy `KeeChallenge.dll` to your KeePass `Plugins` folder. No other files are needed; the plugin uses Windows' built-in HID support.
 3. Restart KeePass — the plugin loads automatically.
 
 ---

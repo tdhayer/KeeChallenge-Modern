@@ -15,10 +15,11 @@ using KeePassLib.Cryptography.Cipher;
 using KeePassLib.Serialization;
 using Microsoft.CSharp;
 
-internal static class Program
+internal static partial class Program
 {
     private static readonly Assembly PluginAssembly = typeof(KeeChallengeExt).Assembly;
     private static int failures;
+    private const int WatchdogMinutes = 5;
 
     [STAThread]
     private static int Main(string[] args)
@@ -32,6 +33,16 @@ internal static class Program
             return 1;
         }
 
+        // Dialog tests run real modal forms. If one is ever left open (for example on a
+        // runner without an interactive desktop), fail fast instead of hanging the job.
+        System.Threading.Timer watchdog = new System.Threading.Timer(_ =>
+        {
+            Console.Error.WriteLine("FAIL: regression run exceeded {0} minutes; a dialog was probably left open.", WatchdogMinutes);
+            Console.WriteLine("RESULT: FAIL (watchdog)");
+            Environment.Exit(3);
+        }, null, TimeSpan.FromMinutes(WatchdogMinutes), System.Threading.Timeout.InfiniteTimeSpan);
+        GC.KeepAlive(watchdog);
+
         Console.WriteLine("Running .NET Framework regressions ({0}-bit).", IntPtr.Size * 8);
         Run("Plugin identity and fail-closed update URL", TestIdentity);
         Run("Strict secret parsing and sanitized validation messages", TestSecretParsing);
@@ -43,6 +54,28 @@ internal static class Program
         Run("Signed feed accepted; tampered and unsigned feeds rejected",
             () => TestUpdateFeed(Path.GetFullPath(args[0])));
         Run("Real KeePass loader accepts plugin and rejects renamed product", TestPluginLoader);
+
+        RepoRoot = Path.GetDirectoryName(Path.GetFullPath(args[0]));
+        Run("Provider seam: default factory, null factory, and missing provider", TestProviderFactory);
+        Run("Key entry: injected provider answers for both slots and both modes", TestKeyEntrySuccess);
+        Run("Key entry: fixed-mode key cannot answer a variable-length challenge", TestKeyEntryMismatchedMode);
+        Run("Key entry: device failure and exception fail closed with a warning", TestKeyEntryDeviceErrors);
+        Run("Key entry: abort cancels an in-flight touch wait promptly", TestKeyEntryAbort);
+        Run("Key entry: device absent prompt supports cancel, recovery, and retry", TestKeyEntryDeviceAbsent);
+        Run("Key entry: provider construction failure fails closed", TestKeyEntryFactoryFailure);
+        Run("Key entry: unanswered touch is bounded by the countdown", TestKeyEntryTimeout);
+        Run("Database: golden fixtures (2.0.9, 1.5, 1.0 formats) unlock via KeePass", TestGoldenFixturesUnlock);
+        Run("Database: wrong key and wrong challenge mode are rejected without writes", TestWrongKeyRejected);
+        Run("Database: extension mapping is case-insensitive and strict", TestDatabaseExtensionHandling);
+        Run("Database: missing, malformed, oversized, and tampered sidecars fail closed", TestBadSidecarsFailClosed);
+        Run("HID: CRC, framing, and wire reports match Yubico reference vectors", TestHidReferenceVectors);
+        Run("HID: both slots and both modes match KeeChallenge's software HMAC", TestHidChallengeResponse);
+        Run("HID: rejected, timeout, bad CRC, incomplete, stuck, unplugged, and invalid input fail closed", TestHidFailuresFailClosed);
+        Run("HID: cancel during touch wait and during the touch gap", TestHidCancel);
+        Run("HID: process-wide touch gap holds back-to-back requests", TestHidTouchGap);
+        Run("HID: discovery refuses none, two, unopenable, and silent keys; real enumeration is safe", TestHidDiscovery);
+        Run("HID: golden fixtures unlock end to end; reasons reach the user", TestHidInKeyEntryAndDatabase);
+        Run("Native imports load from System32 only; legacy folders detected", TestDllLoadHardening);
         Console.WriteLine("RESULT: {0} ({1} failed)", failures == 0 ? "PASS" : "FAIL", failures);
         return failures == 0 ? 0 : 1;
     }

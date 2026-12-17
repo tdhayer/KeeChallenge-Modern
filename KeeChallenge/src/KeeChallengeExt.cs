@@ -17,6 +17,8 @@
 */
 
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Windows.Forms;
 
 using KeePass.Plugins;
@@ -86,6 +88,23 @@ namespace KeeChallenge
             m_prov.YubikeySlot = yubiSlot;
             m_host.KeyProviderPool.Add(m_prov);
 
+            // Informational only: earlier releases shipped native DLL folders beside the plugin.
+            // Nothing loads them any more; tell the user they can be deleted.
+            try
+            {
+                IList<string> legacy = FindLegacyNativeFolders(Path.GetDirectoryName(typeof(KeeChallengeExt).Assembly.Location));
+                if (legacy.Count > 0)
+                {
+                    MessageService.ShowInfo(
+                        "KeeChallenge no longer uses the native DLL folders that earlier versions installed beside it. " +
+                        "You can delete them:" + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, legacy));
+                }
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.TraceException("Legacy native folder check failed.", ex);
+            }
+
             // Configure signed update-feed verification AFTER the key provider is registered.
             // Any failure here (including missing KeePass APIs on older hosts) must never prevent
             // the key provider from registering, otherwise unlock dialogs treat the provider
@@ -109,6 +128,19 @@ namespace KeeChallenge
             }
 
             return true;
+        }
+
+        /// <summary>Returns the 32bit/64bit folders beside the plugin that still hold the retired ykpers library.</summary>
+        internal static IList<string> FindLegacyNativeFolders(string pluginDirectory)
+        {
+            List<string> found = new List<string>();
+            if (string.IsNullOrEmpty(pluginDirectory)) return found;
+            foreach (string name in new[] { "32bit", "64bit" })
+            {
+                string folder = Path.Combine(pluginDirectory, name);
+                if (File.Exists(Path.Combine(folder, "libykpers-1-1.dll"))) found.Add(folder);
+            }
+            return found;
         }
 
         public override void Terminate()
