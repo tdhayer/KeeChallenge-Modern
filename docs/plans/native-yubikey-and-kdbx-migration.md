@@ -355,7 +355,10 @@ Direct HID selected (decision 1, confirmed by the maintainer). The plugin is now
 - Mutation checks, each caught then reverted: gap disabled, CRC check removed, System32 attribute removed, first-of-two-keys chosen, no reset after cancel, reason not passed to the user.
 - Prompt layout rendered and checked with and without a reason.
 - Hardware run (2026-12-17): the maintainer reported all worksheet tests passed except H4 (two YubiKeys), deferred to a later date. Environment: 64-bit KeePass 2.62, YubiKey 5 Series NFC firmware 5.7.1, Slot 2; see `docs/manual-release-test-hid.md`.
-- Not yet done or not confirmed: H4 on real hardware, 32-bit host, Slot 1, older key models, `VERSION`/assembly version bump, release notes. Assembly version remains 2.0.9.0 for local testing only.
+- 32-bit subset (S1-S3, H1, H5, H7) also passed on 2026-12-17. Release notes drafted in `docs/releases/v3.0.0.md`.
+- Host check (after the hardware run): `Initialize` refuses KeePass below 2.61, or an unknown version, before registering anything. 30 regressions pass on x86/x64 Debug/Release; disabling the check makes the new test fail. On a real KeePass 2.60 (maintainer-reported, 2026-12-17) KeePass refuses the plugin first with its own load error, so users there see that message; the check is a second line of defence.
+- Beta tags: `release.yml` accepts `vX.Y.Z-beta.N` through `scripts/verify-release.ps1` and marks the draft as a pre-release. A beta must have a file version below its final release, because KeePass compares file versions. The feed test lets a beta build leave `VERSION` on the last release. A simulated 3.0.0-beta.1 build passed.
+- Not yet done or not confirmed: H4 on real hardware, Slot 1, older key models, the GitHub workflows themselves, `VERSION`/assembly version bump. Assembly version remains 2.0.9.0 for local testing only.
 
 ## Decisions
 

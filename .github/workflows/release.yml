@@ -32,14 +32,8 @@ jobs:
       - name: Verify release metadata
         shell: pwsh
         run: |
-          $dll = "KeeChallenge\src\bin\Release\net48\KeeChallenge.dll"
-          $version = [System.Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $dll).Path).Version.ToString(3)
-          if ($env:GITHUB_REF_NAME -cne "v$version") {
-            throw "Release tag does not match assembly version $version."
-          }
-          if (-not (Test-Path "docs\releases\v$version.md")) {
-            throw "Release notes missing for $version."
-          }
+          $release = .\scripts\verify-release.ps1 -Tag $env:GITHUB_REF_NAME -PluginPath "KeeChallenge\src\bin\Release\net48\KeeChallenge.dll"
+          echo "PRERELEASE=$($release.Prerelease.ToString().ToLower())" >> $env:GITHUB_ENV
 
       - name: Package artifacts
         shell: pwsh
@@ -93,6 +87,7 @@ jobs:
           generate_release_notes: false
           body_path: docs/releases/${{ github.ref_name }}.md
           draft: true
+          prerelease: ${{ env.PRERELEASE }}
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

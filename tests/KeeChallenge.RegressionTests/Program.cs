@@ -55,6 +55,8 @@ internal static partial class Program
             () => TestUpdateFeed(Path.GetFullPath(args[0])));
         Run("Real KeePass loader accepts plugin and rejects renamed product", TestPluginLoader);
 
+        Run("Unsupported KeePass versions are refused before anything is registered", TestHostVersion);
+
         RepoRoot = Path.GetDirectoryName(Path.GetFullPath(args[0]));
         Run("Provider seam: default factory, null factory, and missing provider", TestProviderFactory);
         Run("Key entry: injected provider answers for both slots and both modes", TestKeyEntrySuccess);
@@ -301,8 +303,8 @@ internal static partial class Program
         MethodInfo load = typeof(UpdateCheckEx).GetMethod("LoadInfoFilePriv",
             BindingFlags.Static | BindingFlags.NonPublic);
         string feed = File.ReadAllText(versionPath);
-        string expectedVersion = PluginAssembly.GetName().Version.ToString(3);
-        Require(feed.Contains("KeeChallenge:" + expectedVersion), "VERSION and assembly are out of sync.");
+        string expectedVersion = System.Text.RegularExpressions.Regex.Match(feed, @"(?m)^KeeChallenge:(\S+?)\r?$").Groups[1].Value;
+        RequireFeedMatchesBuild(expectedVersion);
         object accepted = load.Invoke(null, new object[] { Encoding.UTF8.GetBytes(feed),
             IOConnectionInfo.FromPath(url) });
         Require(accepted != null && ((System.Collections.ICollection)accepted).Count == 1,
@@ -317,6 +319,66 @@ internal static partial class Program
         {
             Require(load.Invoke(null, new object[] { Encoding.UTF8.GetBytes(invalid),
                 IOConnectionInfo.FromPath(url) }) == null, "KeePass accepted an unauthentic feed.");
+        }
+    }
+
+    /// <summary>
+    /// A release build must be the version VERSION advertises. A pre-release must not be: the feed
+    /// reaches every user, so it stays on the last release. KeePass compares the file version, so a
+    /// pre-release must also sort below its final release or testers are never offered it.
+    /// </summary>
+    private static void RequireFeedMatchesBuild(string feedVersion)
+    {
+        FileVersionInfo info = FileVersionInfo.GetVersionInfo(PluginAssembly.Location);
+        Version file = new Version(info.FileVersion);
+        string release = PluginAssembly.GetName().Version.ToString(3);
+        if (info.ProductVersion.Contains("-"))
+        {
+            Require(new Version(feedVersion) < new Version(release), "VERSION must not advertise a pre-release.");
+            Require(file < new Version(release) && file > new Version(feedVersion),
+                "A pre-release file version must be above the published release and below its final release.");
+        }
+        else
+        {
+            Require(feedVersion == release && file.ToString(3) == release, "VERSION and assembly are out of sync.");
+        }
+    }
+
+    private static void TestHostVersion()
+    {
+        foreach (string supported in new[] { "2.61.0.0", "2.61.1.0", "2.62.0.0", "3.0.0.0" })
+            Require(KeeChallengeExt.IsSupportedHost(new Version(supported)), "Supported KeePass refused: " + supported);
+        foreach (string old in new[] { "2.60.0.0", "2.60.127.127", "2.9.0.0", "1.43.0.0" })
+            Require(!KeeChallengeExt.IsSupportedHost(new Version(old)), "Old KeePass accepted: " + old);
+        Require(!KeeChallengeExt.IsSupportedHost(null), "Unknown KeePass version accepted.");
+        Require(KeeChallengeExt.GetHostVersion() == typeof(Plugin).Assembly.GetName().Version, "Wrong host version read.");
+
+        Func<Version> original = KeeChallengeExt.HostVersionSource;
+        using (MainForm form = new MainForm())
+        using (UiDriver ui = new UiDriver())
+        {
+            Type hostType = typeof(Plugin).Assembly.GetType("KeePass.Plugins.DefaultPluginHost", true);
+            IPluginHost host = (IPluginHost)Activator.CreateInstance(hostType);
+            hostType.GetMethod("Initialize").Invoke(host,
+                new object[] { form, new CommandLineArgs(new string[0]), CipherPool.GlobalPool });
+            int menuItems = form.ToolsMenu.DropDownItems.Count;
+            try
+            {
+                foreach (Version version in new[] { new Version(2, 60, 0, 0), null })
+                {
+                    ui.Messages.Clear();
+                    KeeChallengeExt.HostVersionSource = () => version;
+                    KeeChallengeExt plugin = new KeeChallengeExt();
+                    Require(!plugin.Initialize(host), "Plugin loaded on an unsupported KeePass.");
+                    Require(ui.Messages.Count == 1 && ui.Messages[0].Contains("requires KeePass 2.61 or later"),
+                        "The minimum version was not explained.");
+                    Require(host.KeyProviderPool.Get(KeeChallengeProv.m_name) == null &&
+                        form.ToolsMenu.DropDownItems.Count == menuItems && plugin.Host == null &&
+                        plugin.UpdateUrl == string.Empty, "A refused plugin left something registered.");
+                    plugin.Terminate();
+                }
+            }
+            finally { KeeChallengeExt.HostVersionSource = original; }
         }
     }
 

@@ -43,3 +43,7 @@ jobs:
       - name: Run regression matrix
         shell: powershell
         run: .\scripts\test.ps1
+
+      - name: Test release tag rules
+        shell: pwsh
+        run: .\scripts\test-verify-release.ps1

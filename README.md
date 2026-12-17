@@ -227,7 +227,7 @@ If the `.xml` file is lost or corrupted, or if you lose your YubiKey, use **Reco
 ## Common Errors
 
 **"The following plugin is incompatible with the current KeePass version..."**
-This occurs after a KeePass update when `KeePass.exe.config` is stale. The most reliable fix is a full KeePass uninstall/reinstall. Alternatively, download the KeePass portable ZIP and copy `KeePass.exe.config` from it into your install directory.
+KeeChallenge 3.0 needs KeePass 2.61 or later, so update KeePass first if yours is older. Otherwise, this occurs after a KeePass update when `KeePass.exe.config` is stale. The most reliable fix is a full KeePass uninstall/reinstall. Alternatively, download the KeePass portable ZIP and copy `KeePass.exe.config` from it into your install directory.
 
 **YubiKey not detected / "Unable to connect to YubiKey"**
 - The dialog states the reason. Connect only one YubiKey at a time.
