@@ -267,7 +267,7 @@ Every gate records: who ran it, on what hardware and KeePass version, the eviden
 - **Two releases.** First: provider replacement only, storage untouched. Second: embedded metadata with dual-write. Neither is combined with the other.
 - **Update feed.** The feed is `master/VERSION`, so changing it notifies every 2.x user. `VERSION` on `master` is not changed until general availability; betas are published as GitHub pre-releases only. The feed signing key is unchanged.
 - **Upgrade instructions:** remove the old `32bit` and `64bit` folders; new file layout; how to roll back to 2.x; back up the database and sidecar first.
-- **Documents to update with each release:** `README.md`, `SECURITY.md` (threat model, supported versions), `ROADMAP.md` (currently claims to be the single source of truth and predates this plan), `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES.md`, `docs/manual-release-test.md`, release notes.
+- **Documents to update with each release:** `README.md`, `SECURITY.md` (threat model, supported versions), `ROADMAP.md`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LICENSES.md`, `docs/manual-release-test.md`, release notes.
 - Publish as a major version. 2.x receives security fixes only, for six months after the provider release reaches general availability (decision 10).
 - The plugin checks the host version at startup and refuses to register below KeePass 2.61, with a clear message.
 
@@ -393,7 +393,7 @@ Recorded 2026-12-16.
 - [Yubico YubiKey Personalization project lifecycle](https://developers.yubico.com/yubikey-personalization/)
 - [Yubico.YubiKey NuGet package](https://www.nuget.org/packages/Yubico.YubiKey)
 - [KeeChallenge provider abstraction](../../KeeChallenge/src/IChallengeResponseProvider.cs)
-- [Current YubiKey wrapper](../../KeeChallenge/src/YubiWrapper.cs)
+- [YubiKey HID provider](../../KeeChallenge/src/HidOtpProvider.cs) (replaced the native wrapper in 3.0)
 - [Current metadata implementation](../../KeeChallenge/src/KeeChallenge.cs)
 - [KeeChallenge third-party notices](../../THIRD_PARTY_NOTICES.md)
 - [Manual release test record](../manual-release-test.md)

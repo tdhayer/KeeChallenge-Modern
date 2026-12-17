@@ -1,38 +1,29 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Report a problem, or a YubiKey that does or does not work
 title: ''
 labels: ''
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**Never include your challenge-response secret, passwords, `.kdbx` or `.xml` files.** Report security vulnerabilities privately; see SECURITY.md.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**What happened**
+What you did, what you expected, and what happened instead. Include the exact error message.
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**Steps to reproduce**
+1.
+2.
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**Environment**
+ - KeeChallenge version:
+ - KeePass version, and 32-bit or 64-bit:
+ - Windows version:
+ - YubiKey model and firmware version:
+ - Slot (1 or 2):
+ - Variable-length challenge on or off:
+ - Touch required (yes or no):
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
-
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
-
-**Additional context**
-Add any other context about the problem here.
+**Anything else**
+For example other plugins, or whether an earlier KeeChallenge version works.

@@ -1,86 +1,35 @@
-# KeeChallenge-Modern Roadmap (Post-v2.0.5)
+# KeeChallenge-Modern Roadmap
 
-This file is the forward-looking plan after the v2.0.5 patch release.
-Use it as the single source of truth for what to do next.
+Detailed design, decisions and test evidence are in the [provider and storage migration plan](docs/plans/native-yubikey-and-kdbx-migration.md).
 
-## Current Status
+## Now: 3.0
 
-- P0 is released; P1/P2 are integrated into the 2.0.9 release candidate.
-- v2.0.8 is the supported release and preserves the required `AssemblyProduct("KeePass Plugin")` identity.
-- The final 2.0.9 automated matrix passes in x86/x64 Debug/Release. The maintainer reports the full KeePass 2.62 hardware matrix passed on both host architectures and the final candidate working in a fresh copy and with an existing database. Remaining gate: remote CI.
-- v2.0.5 has been tagged and pushed.
-- CI and release workflows are active.
-- Release assets now include SHA-256 checksums.
-- Phase 1 pipeline security baseline is active:
-   - CodeQL workflow
-   - Dependency Review workflow
-   - Dependabot configuration (NuGet + GitHub Actions)
+Replace the end-of-life Yubico native libraries with a direct Windows HID implementation. Database and `.xml` formats do not change.
 
-## Security Pipeline Follow-up (Post-Phase 1)
+- [x] Implementation and automated tests
+- [x] Hardware testing with a YubiKey 5 Series NFC, Slot 2, on 64-bit and 32-bit KeePass
+- [ ] Public beta, with results from older YubiKey models
+- [ ] Two connected YubiKeys and Slot 1 on real hardware
+- [ ] General release
 
-Manual GitHub settings status in repository settings:
+After the general release, 2.x receives security fixes only, for six months.
 
-- Secret scanning and push protection: enabled
-- Branch protection requiring `CodeQL` and `Dependency Review`: enabled
+## Next: metadata inside the database
 
-Next engineering phase:
+Store KeeChallenge's metadata in the KDBX 4 file itself, so a database no longer depends on a separate `.xml` file. This ships in its own release after 3.0, and the `.xml` file keeps being written during the transition.
 
-- P1 security hardening issue: https://github.com/tdhayer/KeeChallenge-Modern/issues/8
-- P2 security hardening issue: https://github.com/tdhayer/KeeChallenge-Modern/issues/9
+## Ongoing
 
-## Next Milestone: Stabilization and Security Hardening
+- Keep GitHub Actions and the KeePass reference current.
+- Retest with each new KeePass release.
 
-### Priority 0: Hardware Validation (Real YubiKey)
+## Not planned
 
-Run and record the functional and negative matrix on a physical YubiKey 5.
+- Linux, macOS, ARM64 or NFC support
+- KeePass versions before 2.61
 
-Checklist:
-- Verify create flow with Slot 2, LT64 on.
-- Verify create flow with Slot 2, LT64 off.
-- Verify open/unlock flow with correct key.
-- Verify wrong key/response behavior and warning paths.
-- Verify cancel behavior in all dialogs.
-- Verify no-key-present behavior and user messaging.
-- Verify recovery flow (valid and invalid secret lengths).
+## Release rules
 
-Exit criteria:
-- No crashes.
-- No silent data loss.
-- No misleading error states.
-
-### Priority 1: Release and Maintenance Hygiene
-
-- Keep action SHAs fresh quarterly (checkout/setup-dotnet/gh-release).
-- Validate release artifact contents each release:
-  - KeeChallenge.dll
-  - lib/32bit/*
-  - lib/64bit/*
-  - .sha256 sidecar
-- Confirm VERSION and release notes stay aligned.
-
-### Priority 2: Compatibility and UX Follow-ups (Optional)
-
-- Evaluate whether USB-only support should be explicitly stated in README for all challenge-response paths.
-- Decide whether to keep legacy wording "v2.0" in README or switch to "v2.x" language.
-- Consider a small diagnostics section in README for common startup failures (missing native DLLs, no key detected).
-
-## Stretch Goals (Only If Needed)
-
-- Add a small pure-logic test project for parser/metadata validation only.
-- Explore modern Yubico APIs if NFC/CCID support becomes a product requirement.
-
-## Resume In 5 Minutes
-
-1. Pull latest master:
-   `git checkout master ; git pull --ff-only`
-2. Build release:
-   `dotnet build KeeChallenge/src/KeeChallenge.csproj -c Release /nologo /clp:ErrorsOnly`
-3. Run the hardware validation checklist above and capture results in an issue.
-4. If all checks pass, prepare next patch tag (increment from current release only if changes were made).
-
-## Decision Log
-
-- Do not retag existing releases.
-- Use patch tags for post-release fixes (v2.0.1, v2.0.2, ...).
-- Prefer KeePass MessageService for user warnings/info.
-- Treat current implementation as USB challenge-response path.
+- Never move or reuse a published tag.
+- Betas use tags like `v3.0.0-beta.1`. `VERSION` changes only with a general release, because it notifies every user.
+- `scripts/verify-release.ps1` checks that the tag, plugin versions and release notes agree.

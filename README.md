@@ -12,9 +12,10 @@ Download published builds from [Releases](https://github.com/tdhayer/KeeChalleng
 - This fork focuses on continuing maintenance, modernization, and release publishing when upstream releases are unavailable.
 
 ## Changes
-Unreleased (3.0 candidate, in local testing)
+v3.0.0-beta.1 (pre-release; see the [release notes](docs/releases/v3.0.0-beta.1.md))
 * Replaced the end-of-life Yubico native libraries with a direct Windows HID implementation. The plugin is now a single DLL; the `32bit\` and `64bit\` folders are no longer used.
-* Every challenge needs a fresh touch, cancel is faster, and failures explain why (for example two keys connected, or a slot not configured).
+* On slots that require touch, one long touch can no longer approve two challenges in a row. Failures now explain why (for example two keys connected, or a slot not configured).
+* Requires KeePass 2.61 or later.
 * Native calls resolve from System32 only. Database and `.xml` formats are unchanged.
 
 v2.0.9
@@ -98,13 +99,13 @@ v1.0.1
 Windows only, 32-bit and 64-bit KeePass processes. The plugin uses Windows' built-in HID support and needs no native libraries. YubiKey 5 Series over USB is tested; older models with HMAC-SHA1 challenge-response are expected to work but are untested.
 
 Linux/macOS support existed in earlier releases via Mono and a `KeeChallenge.dll.config` dllmap. That path has not been maintained in v2.0 and is not tested.
-`OSXGuide.md` is retained only as historical reference and is legacy/unsupported for current releases.
+The old macOS guide was removed in 3.0; it remains available in the [2.0.9 source](https://github.com/tdhayer/KeeChallenge-Modern/blob/v2.0.9/OSXGuide.md) for historical reference.
 
 ---
 
 ## Dependencies
 
-- **KeePass 2.x** - available as an installer or portable ZIP from https://keepass.info/download.html. Automated regression reference: 2.61. Maintainer-reported portable hardware testing: 2.62 on x86 and x64 hosts.
+- **KeePass 2.61 or later** - available as an installer or portable ZIP from https://keepass.info/download.html. Automated regression reference: 2.61. Maintainer-reported portable hardware testing: 2.62 on x86 and x64 hosts.
 - **No native libraries.** KeeChallenge talks to the YubiKey through Windows' own `hid.dll`. Releases up to 2.0.9 needed the end-of-life Yubico `32bit/` and `64bit/` DLL folders; current builds do not use them.
 - **YubiKey OTP interface enabled.** Challenge-response uses the key's OTP USB interface (enabled by default on YubiKey 5).
 - **.NET Framework 4.8** - included in Windows 10 1903+ and Windows 11. Available from https://dotnet.microsoft.com/download/dotnet-framework/net48 for older systems.
@@ -137,7 +138,7 @@ Run the automated regression matrix from Windows PowerShell:
 powershell -NoProfile -File .\scripts\test.ps1
 ```
 
-The runner rebuilds and verifies x86/x64 processes in Debug and Release. Physical YubiKey validation is covered by the [manual release test](docs/manual-release-test.md).
+The runner rebuilds and verifies x86/x64 processes in Debug and Release. Physical YubiKey validation is covered by the [manual release test](docs/manual-release-test-hid.md).
 
 ### Update Feed Signing (Maintainers)
 
@@ -200,7 +201,7 @@ KeeChallenge-Modern uses the **HMAC-SHA1 challenge-response** functionality buil
 
 1. Configure your YubiKey slot 2 for HMAC-SHA1 challenge-response with Yubico's [YubiKey Manager](https://www.yubico.com/support/download/yubikey-manager/) (`ykman otp chalresp`). The older YubiKey Personalization Tool is end-of-life. Configuring a slot overwrites whatever it held.
    - Fixed 64-byte challenge is the default and recommended setting.
-  - Variable-length (LT64) is supported - enable it in KeeChallenge Settings if you configure it on the key.
+  - Variable-length (LT64) is supported - tick **Variable Length Challenge?** when creating the key or using Recovery Mode if you configure it on the key.
    - Requiring a button press is strongly recommended.
 2. **Copy and securely store your secret.** You will need it to recover access if you lose your YubiKey. Store it in a second safe location (printed, separate password manager, etc.).
 3. When setting your KeePass master key, select **"Yubikey challenge-response"** under Key Providers.

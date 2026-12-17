@@ -40,6 +40,8 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers 
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.0.9.0")]
-[assembly: AssemblyFileVersion("2.0.9.0")]
-[assembly: AssemblyInformationalVersion("2.0.9")]
+// Pre-release: the file version stays below 3.0.0 so KeePass offers testers the final release.
+// scripts/verify-release.ps1 enforces this.
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("2.99.0.1")]
+[assembly: AssemblyInformationalVersion("3.0.0-beta.1")]
